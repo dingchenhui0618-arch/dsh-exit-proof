@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: node ${{ matrix.node }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+
+      # 构建刻意零依赖（scripts/build.mjs 把 src/ 拷进 lib/），所以没有
+      # npm install，也没有会在 runner 上执行的安装脚本。
+      - name: Build lib/ from src/
+        run: node scripts/build.mjs
+
+      # lib/ 入库，因为用户装的是预构建包。src 改了却没重建，CI 必须红。
+      - name: lib/ matches src/
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain -- lib)" ]; then
+            git status --porcelain -- lib
+            echo "::error::lib/ is out of date - run node scripts/build.mjs and commit the result"
+            exit 1
+          fi
+
+      - name: Unit tests
+        run: npm test

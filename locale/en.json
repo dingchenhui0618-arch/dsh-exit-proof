@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Exit proof",
+    "description": "Runs four reproducible machine-local probes (domestic sites, egress IP, DNS provenance, a configured proxy port) and renders a scoped evidence card. This machine only — not proof that phone-side split routing works."
+  }
+}
